@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스네이크</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    font-family: -apple-system, "Apple SD Gothic Neo", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  h1 { margin: 0; font-size: 1.4rem; }
+  #hud {
+    display: flex;
+    gap: 24px;
+    font-size: 1rem;
+  }
+  canvas {
+    background: #11111b;
+    border: 2px solid #45475a;
+    border-radius: 6px;
+    touch-action: none;
+  }
+  #msg {
+    min-height: 1.4em;
+    font-size: 0.95rem;
+    color: #f9e2af;
+  }
+  button {
+    background: #89b4fa;
+    color: #11111b;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+  button:active { transform: scale(0.97); }
+</style>
+</head>
+<body>
+  <h1>🐍 스네이크</h1>
+  <div id="hud">
+    <div>점수: <span id="score">0</span></div>
+    <div>최고: <span id="best">0</span></div>
+  </div>
+  <canvas id="board" width="400" height="400"></canvas>
+  <div id="msg">방향키 또는 스와이프로 조작</div>
+  <button id="restart">다시 시작</button>
+
+<script>
+const canvas = document.getElementById("board");
+const ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("score");
+const bestEl = document.getElementById("best");
+const msgEl = document.getElementById("msg");
+const restartBtn = document.getElementById("restart");
+
+const GRID = 20;
+const CELLS = canvas.width / GRID;
+const TICK_MS = 120;
+
+let snake, dir, nextDir, food, score, best, running, loopId;
+
+best = Number(localStorage.getItem("snake-best") || 0);
+bestEl.textContent = best;
+
+function randCell() {
+  return Math.floor(Math.random() * CELLS);
+}
+
+function placeFood() {
+  let pos;
+  do {
+    pos = { x: randCell(), y: randCell() };
+  } while (snake.some(s => s.x === pos.x && s.y === pos.y));
+  return pos;
+}
+
+function reset() {
+  snake = [{ x: 8, y: 10 }, { x: 7, y: 10 }, { x: 6, y: 10 }];
+  dir = { x: 1, y: 0 };
+  nextDir = dir;
+  food = placeFood();
+  score = 0;
+  scoreEl.textContent = score;
+  running = true;
+  msgEl.textContent = "방향키 또는 스와이프로 조작";
+  if (loopId) clearInterval(loopId);
+  loopId = setInterval(tick, TICK_MS);
+  draw();
+}
+
+function tick() {
+  if (!running) return;
+
+  if ((nextDir.x !== -dir.x || nextDir.y !== -dir.y)) {
+    dir = nextDir;
+  }
+
+  const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+  const hitWall = head.x < 0 || head.y < 0 || head.x >= CELLS || head.y >= CELLS;
+  const hitSelf = snake.some(s => s.x === head.x && s.y === head.y);
+
+  if (hitWall || hitSelf) {
+    gameOver();
+    return;
+  }
+
+  snake.unshift(head);
+
+  if (head.x === food.x && head.y === food.y) {
+    score += 1;
+    scoreEl.textContent = score;
+    food = placeFood();
+  } else {
+    snake.pop();
+  }
+
+  draw();
+}
+
+function gameOver() {
+  running = false;
+  clearInterval(loopId);
+  if (score > best) {
+    best = score;
+    localStorage.setItem("snake-best", best);
+    bestEl.textContent = best;
+    msgEl.textContent = `게임 오버! 신기록 ${score}점 🎉`;
+  } else {
+    msgEl.textContent = `게임 오버! 점수 ${score}점`;
+  }
+}
+
+function draw() {
+  ctx.fillStyle = "#11111b";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = "#f38ba8";
+  ctx.fillRect(food.x * GRID + 1, food.y * GRID + 1, GRID - 2, GRID - 2);
+
+  snake.forEach((s, i) => {
+    ctx.fillStyle = i === 0 ? "#a6e3a1" : "#94e2d5";
+    ctx.fillRect(s.x * GRID + 1, s.y * GRID + 1, GRID - 2, GRID - 2);
+  });
+}
+
+const KEY_DIR = {
+  ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 },
+  ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 },
+  w: { x: 0, y: -1 }, s: { x: 0, y: 1 }, a: { x: -1, y: 0 }, d: { x: 1, y: 0 },
+};
+
+window.addEventListener("keydown", (e) => {
+  const d = KEY_DIR[e.key];
+  if (d) {
+    e.preventDefault();
+    nextDir = d;
+  }
+});
+
+let touchStart = null;
+canvas.addEventListener("touchstart", (e) => {
+  const t = e.touches[0];
+  touchStart = { x: t.clientX, y: t.clientY };
+}, { passive: true });
+
+canvas.addEventListener("touchend", (e) => {
+  if (!touchStart) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchStart.x;
+  const dy = t.clientY - touchStart.y;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    nextDir = dx > 0 ? { x: 1, y: 0 } : { x: -1, y: 0 };
+  } else {
+    nextDir = dy > 0 ? { x: 0, y: 1 } : { x: 0, y: -1 };
+  }
+  touchStart = null;
+});
+
+restartBtn.addEventListener("click", reset);
+
+reset();
+</script>
+</body>
+</html>
