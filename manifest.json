@@ -1,7 +1,7 @@
 {
-  "name": "스네이크",
-  "short_name": "스네이크",
-  "description": "방향키 또는 스와이프로 조작하는 스네이크 게임",
+  "name": "Snake",
+  "short_name": "Snake",
+  "description": "A snake game controlled with arrow keys or swipe gestures",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
