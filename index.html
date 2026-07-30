@@ -38,9 +38,8 @@
   }
   #board-wrap {
     position: relative;
-    max-width: 92vw;
-    max-height: 60vh;
-    aspect-ratio: 1 / 1;
+    width: min(92vw, 60vh);
+    height: min(92vw, 60vh);
   }
   canvas {
     background: #11111b;
