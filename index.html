@@ -2,9 +2,22 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <title>스네이크</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<meta name="theme-color" content="#1e1e2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="스네이크">
 <style>
+  html {
+    overscroll-behavior: none;
+  }
   html, body {
     margin: 0;
     height: 100%;
@@ -27,6 +40,11 @@
     background: #11111b;
     border: 2px solid #45475a;
     border-radius: 6px;
+    max-width: 92vw;
+    max-height: 60vh;
+    width: auto;
+    height: auto;
+    aspect-ratio: 1 / 1;
     touch-action: none;
   }
   #msg {
@@ -70,7 +88,21 @@ const TICK_MS = 120;
 
 let snake, dir, nextDir, food, score, best, running, loopId;
 
-best = Number(localStorage.getItem("snake-best") || 0);
+function loadBest() {
+  try {
+    return Number(localStorage.getItem("snake-best") || 0);
+  } catch (e) {
+    return 0;
+  }
+}
+
+function saveBest(value) {
+  try {
+    localStorage.setItem("snake-best", value);
+  } catch (e) {}
+}
+
+best = loadBest();
 bestEl.textContent = best;
 
 function randCell() {
@@ -134,7 +166,7 @@ function gameOver() {
   clearInterval(loopId);
   if (score > best) {
     best = score;
-    localStorage.setItem("snake-best", best);
+    saveBest(best);
     bestEl.textContent = best;
     msgEl.textContent = `게임 오버! 신기록 ${score}점 🎉`;
   } else {
@@ -191,6 +223,12 @@ canvas.addEventListener("touchend", (e) => {
 restartBtn.addEventListener("click", reset);
 
 reset();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
