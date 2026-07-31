@@ -64,6 +64,72 @@
     font-size: 1.1rem;
     font-weight: 600;
   }
+  #adBanner {
+    display: block;
+    position: relative;
+    width: min(92vw, 60vh);
+    max-width: 400px;
+    aspect-ratio: 8 / 1.5;
+    text-decoration: none;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  #adBanner.is-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #181825;
+    border: 1px dashed #45475a;
+    color: #6c7086;
+    font-size: 0.72rem;
+    text-align: center;
+    padding: 4px;
+    cursor: default;
+  }
+  #adBanner img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  #adBanner .ad-label {
+    position: absolute;
+    top: 3px;
+    right: 5px;
+    background: rgba(17, 17, 27, 0.65);
+    color: #cdd6f4;
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  #winOverlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: rgba(17, 17, 27, 0.9);
+    border-radius: 6px;
+    text-align: center;
+    padding: 16px;
+  }
+  #winOverlay .win-emoji { font-size: 2.6rem; }
+  #winOverlay .win-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #f9e2af;
+  }
+  #winOverlay .win-sub {
+    font-size: 0.9rem;
+    color: #cdd6f4;
+  }
+  #winOverlay button {
+    margin-top: 6px;
+    background: #f9e2af;
+  }
   #msg {
     min-height: 1.4em;
     font-size: 0.95rem;
@@ -82,6 +148,9 @@
 </style>
 </head>
 <body>
+  <a id="adBanner" class="is-empty" href="#" target="_blank" rel="noopener noreferrer">
+    Ad space — set AD_CONFIG in index.html
+  </a>
   <h1>🐍 Snake</h1>
   <div id="hud">
     <div>Score: <span id="score">0</span></div>
@@ -91,6 +160,12 @@
     <canvas id="board" width="400" height="400"></canvas>
     <div id="startOverlay">
       <button id="startBtn">Start</button>
+    </div>
+    <div id="winOverlay">
+      <div class="win-emoji">🏆</div>
+      <div class="win-title">PERFECT CLEAR!</div>
+      <div class="win-sub">You filled the entire board.<br>Score: <span id="winScore">0</span></div>
+      <button id="winRestart">Play Again</button>
     </div>
   </div>
   <div id="msg">Arrow keys or swipe to move</div>
@@ -105,6 +180,24 @@ const msgEl = document.getElementById("msg");
 const restartBtn = document.getElementById("restart");
 const startOverlay = document.getElementById("startOverlay");
 const startBtn = document.getElementById("startBtn");
+const winOverlay = document.getElementById("winOverlay");
+const winScoreEl = document.getElementById("winScore");
+const winRestartBtn = document.getElementById("winRestart");
+const adBanner = document.getElementById("adBanner");
+
+// Ad banner: set imageUrl + linkUrl to activate. imageUrl can be a static
+// image or an animated gif; clicking the banner opens linkUrl in a new tab.
+const AD_CONFIG = {
+  imageUrl: "",
+  linkUrl: "",
+};
+
+if (AD_CONFIG.imageUrl && AD_CONFIG.linkUrl) {
+  adBanner.classList.remove("is-empty");
+  adBanner.href = AD_CONFIG.linkUrl;
+  adBanner.innerHTML = '<img alt="Advertisement"><span class="ad-label">Ad</span>';
+  adBanner.querySelector("img").src = AD_CONFIG.imageUrl;
+}
 
 const GRID = 20;
 const CELLS = canvas.width / GRID;
@@ -149,6 +242,7 @@ function reset(autoStart = true) {
   score = 0;
   scoreEl.textContent = score;
   msgEl.textContent = "Arrow keys or swipe to move";
+  winOverlay.style.display = "none";
   if (loopId) clearInterval(loopId);
   if (autoStart) {
     running = true;
@@ -181,12 +275,30 @@ function tick() {
   if (head.x === food.x && head.y === food.y) {
     score += 1;
     scoreEl.textContent = score;
+    if (snake.length >= CELLS * CELLS) {
+      draw();
+      winGame();
+      return;
+    }
     food = placeFood();
   } else {
     snake.pop();
   }
 
   draw();
+}
+
+function winGame() {
+  running = false;
+  clearInterval(loopId);
+  if (score > best) {
+    best = score;
+    saveBest(best);
+    bestEl.textContent = best;
+  }
+  msgEl.textContent = `Perfect clear! Score: ${score}`;
+  winScoreEl.textContent = score;
+  winOverlay.style.display = "flex";
 }
 
 function gameOver() {
@@ -255,6 +367,8 @@ startBtn.addEventListener("click", () => {
   running = true;
   loopId = setInterval(tick, TICK_MS);
 });
+
+winRestartBtn.addEventListener("click", () => reset(true));
 
 reset(false);
 
